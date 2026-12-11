@@ -4,10 +4,10 @@ import sys
 def main(args):
     print("Enter the path to the directory you want to search for Python files:")
     path = input().strip()
-    # parse_input(path)
+    parse_input(path)
     # print(find_decorators())
 
-    test_find_decorators(path)
+    #test_find_decorators(path)
 
 
     return 0
