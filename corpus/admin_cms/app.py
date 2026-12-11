@@ -105,11 +105,15 @@ def login():
             <input type="submit" value="Login">
         </form>
     '''
-
 @app.route('/logout')
 def logout():
     session.clear()
     return redirect(url_for('index'))
+
+@login_required
+@app.route('/test/protection/miss')
+def test_protection_miss():
+    return "This route should not be considered protected"
 
 # -------------------------------------------------------------
 # SAFE ROUTE: Normal User Dashboard

@@ -63,35 +63,49 @@ def find_routes(file):
 
 def protection(route):
     protections = []
+    route_seen = False
     for node in ast.walk(route):
         if isinstance(node, ast.FunctionDef):
             for decorator in node.decorator_list:
-                if isinstance(decorator, ast.Name) and decorator.id in KNOWN_DECORATORS:
-                    protections.append(decorator.id)
-                elif (
-                    isinstance(decorator, ast.Call)
-                    and isinstance(decorator.func, ast.Name)
-                    and decorator.func.id in KNOWN_DECORATORS
-                ):
-                    protections.append(decorator.func.id)
-                elif (isinstance(decorator, ast.Attribute)
-                    and decorator.attr in KNOWN_DECORATORS):
-                    protections.append(decorator.attr)
+                if protection_after_route(decorator):
+                     route_seen = True
+                     continue  # Skip the @app.route decorator itself
+                
+                if route_seen:
+                    if (isinstance(decorator, ast.Name) 
+                    and decorator.id in KNOWN_DECORATORS):
+                        protections.append(decorator.id)
+                    elif (
+                        isinstance(decorator, ast.Call)
+                        and isinstance(decorator.func, ast.Name)
+                        and decorator.func.id in KNOWN_DECORATORS
+                    ):
+                        protections.append(decorator.func.id)
+                    elif (isinstance(decorator, ast.Attribute)
+                        and decorator.attr in KNOWN_DECORATORS):
+                        protections.append(decorator.attr)
     return protections
 
+def protection_after_route(decorator):
+        return (
+                isinstance(decorator, ast.Call)
+                and isinstance(decorator.func, ast.Attribute)
+                and decorator.func.attr == "route"
+            )
+
 #def find_decorators():
-    decorators = ["audit", "route", "login_required", "cache"]
-    objects = enumerate(decorators)
-    route_index = None
-    dec_after_route = []
-    for i, decorator in objects:
-        if decorator == "route":
-            route_index = i
-    dec_after_route = decorators[route_index + 1:] if route_index is not None else []
-    if any(decorator in KNOWN_DECORATORS for decorator in dec_after_route):
-            return True
-    else:
-        return False
+    # decorators = ["audit", "route", "login_required", "cache"]
+    # objects = enumerate(decorators)
+    # route_index = None
+    # dec_after_route = []
+    # for i, decorator in objects:
+    #     if decorator == "route":
+    #         route_index = i
+    # dec_after_route = decorators[route_index + 1:] if route_index is not None else []
+    # if any(decorator in KNOWN_DECORATORS for decorator in dec_after_route):
+    #         return True
+    # else:
+    #     return False
 
 
 #def test_parse_input(path):
