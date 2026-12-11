@@ -111,9 +111,11 @@ def logout():
     return redirect(url_for('index'))
 
 @login_required
-@app.route('/test/protection/miss')
+@app.route('/test/protection/miss', methods=['GET', 'POST'])
 def test_protection_miss():
     return "This route should not be considered protected"
+
+
 
 # -------------------------------------------------------------
 # SAFE ROUTE: Normal User Dashboard

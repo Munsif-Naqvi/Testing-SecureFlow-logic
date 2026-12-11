@@ -15,6 +15,10 @@ KNOWN_DECORATORS = {
     "permission_required", "requires_auth", "verify_jwt_in_request",
 }
 
+MUTATING_METHODS = {"POST", "PUT", "DELETE", "PATCH"}
+
+PUBLIC_FUNCTION_NAMES = {"index", "home", "login", "logout", "register", "signup", "health", "static"}
+
 
 def parse_input(path):
 
@@ -36,7 +40,12 @@ def parse_input(path):
                                 for route_path, route in routes:
                                     print(f"  - {route_path}")
                                     protections = protection(route)
-                                    print(f"    Protections: {protections}")
+                                    if not protections and not is_public_function(route):
+                                        print(f"    Protections: []")
+                                        severity_level = severity(route)
+                                        print(f"    Severity: {severity_level}")
+                                    else:
+                                        print(f"    Protections: {protections}")
                             else:
                                 print(f"No routes found in {found_file}.")
                                 return found
@@ -64,14 +73,12 @@ def find_routes(file):
 def protection(route):
     protections = []
     route_seen = False
-    for node in ast.walk(route):
-        if isinstance(node, ast.FunctionDef):
-            for decorator in node.decorator_list:
-                if protection_after_route(decorator):
-                     route_seen = True
-                     continue  # Skip the @app.route decorator itself
+    for decorator in route.decorator_list:
+            if protection_after_route(decorator):
+                 route_seen = True
+                 continue  # Skip the @app.route decorator itself
                 
-                if route_seen:
+            if route_seen:
                     if (isinstance(decorator, ast.Name) 
                     and decorator.id in KNOWN_DECORATORS):
                         protections.append(decorator.id)
@@ -93,6 +100,21 @@ def protection_after_route(decorator):
                 and decorator.func.attr == "route"
             )
 
+def severity(route):
+        for decorator in route.decorator_list:
+             if (isinstance(decorator, ast.Call)):
+                for keyword in decorator.keywords:
+                    if (keyword.arg == "methods" 
+                    and isinstance(keyword.value, ast.List)):
+                        for method in keyword.value.elts:
+                            if (isinstance(method, ast.Constant) 
+                            and method.value in MUTATING_METHODS):
+                                return "High"
+        return "Low"
+
+def is_public_function(route):
+        return route.name in PUBLIC_FUNCTION_NAMES
+
 #def find_decorators():
     # decorators = ["audit", "route", "login_required", "cache"]
     # objects = enumerate(decorators)
@@ -109,31 +131,31 @@ def protection_after_route(decorator):
 
 
 #def test_parse_input(path):
-        found = []
-        for dir, subdirs, files in os.walk(path):
-            subdirs[:] = [d for d in subdirs if d not in SKIPPED_FOLDERS]
-            for file in files:
-                if file.endswith(".py"):
-                    found.append(os.path.join(dir, file))
+        # found = []
+        # for dir, subdirs, files in os.walk(path):
+        #     subdirs[:] = [d for d in subdirs if d not in SKIPPED_FOLDERS]
+        #     for file in files:
+        #         if file.endswith(".py"):
+        #             found.append(os.path.join(dir, file))
 
-        if not found:
-            print("No Python files found in the specified directory.")
-            return []
+        # if not found:
+        #     print("No Python files found in the specified directory.")
+        #     return []
 
-        routes_found = []
-        for found_file in found:
-            routes = find_routes(found_file)
-            if routes:
-                print(f"Routes found in {found_file}:")
-                for route in routes:
-                    routes_found.append(route)
-            else:
-                print(f"No routes found in {found_file}.")
+        # routes_found = []
+        # for found_file in found:
+        #     routes = find_routes(found_file)
+        #     if routes:
+        #         print(f"Routes found in {found_file}:")
+        #         for route in routes:
+        #             routes_found.append(route)
+        #     else:
+        #         print(f"No routes found in {found_file}.")
 
-        return routes_found
+        # return routes_found
 
 # def test_find_decorators(directory):
-        routes = test_parse_input(directory)
-        for route_path, route in routes:
-            protections = protection(route)
-            print(f"Protections found for route {route_path}: {protections}")
+        # routes = test_parse_input(directory)
+        # for route_path, route in routes:
+        #     protections = protection(route)
+        #     print(f"Protections found for route {route_path}: {protections}")
